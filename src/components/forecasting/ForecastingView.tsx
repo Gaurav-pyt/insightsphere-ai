@@ -3,6 +3,7 @@ import {
   TrendingUp,
   Sparkles,
   ShieldCheck,
+  Download,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -16,6 +17,7 @@ import {
 } from 'recharts';
 import type { Dataset } from '../../types/bi';
 import { calculateForecast } from '../../utils/statEngine';
+import { exportToCsv } from '../../utils/exportUtils';
 
 interface ForecastingViewProps {
   dataset: Dataset;
@@ -33,6 +35,17 @@ export const ForecastingView: React.FC<ForecastingViewProps> = ({ dataset }) => 
 
   const forecastResult = calculateForecast(points, horizonPeriods, scenarioMultiplier);
 
+  const handleExportForecast = () => {
+    const exportRows = forecastResult.points.map((pt) => ({
+      Date: pt.date,
+      Actual: pt.actual ?? 'N/A',
+      Point_Forecast: pt.forecast,
+      Lower_Bound_95: pt.lowerBound,
+      Upper_Bound_95: pt.upperBound,
+    }));
+    exportToCsv(`${dataset.name}_ML_Forecast`, exportRows);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -44,6 +57,14 @@ export const ForecastingView: React.FC<ForecastingViewProps> = ({ dataset }) => 
         </div>
 
         <div className="flex items-center space-x-3">
+          <button
+            onClick={handleExportForecast}
+            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-200 text-xs font-bold transition-all"
+          >
+            <Download className="w-4 h-4 text-blue-400" />
+            <span>Export Forecast CSV</span>
+          </button>
+
           <span className="text-xs bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold px-3 py-1.5 rounded-xl flex items-center space-x-1.5">
             <ShieldCheck className="w-4 h-4" />
             <span>Confidence Score: {forecastResult.confidenceScore}%</span>

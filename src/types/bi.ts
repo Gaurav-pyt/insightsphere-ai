@@ -44,7 +44,7 @@ export interface Dataset {
   healthScore: number;
 }
 
-export type ChartType = 'line' | 'area' | 'bar' | 'pie' | 'scatter' | 'kpi' | 'gauge';
+export type ChartType = 'line' | 'area' | 'bar' | 'pie' | 'scatter' | 'kpi' | 'radar';
 
 export interface DashboardWidget {
   id: string;

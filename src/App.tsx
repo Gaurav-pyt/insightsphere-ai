@@ -21,7 +21,7 @@ import {
   sampleTeamMembers,
   initialAlertRules,
 } from './data/sampleDatasets';
-import type { Dataset, DashboardWidget, UserRole, UserMember, AlertRule } from './types/bi';
+import type { Dataset, DashboardWidget, UserRole, UserMember, AlertRule, DataSource } from './types/bi';
 
 export function App() {
   const [userRole, setUserRole] = useState<UserRole>('admin');
@@ -30,7 +30,7 @@ export function App() {
   const [datasets, setDatasets] = useState<Dataset[]>(sampleDatasets);
   const [selectedDatasetId, setSelectedDatasetId] = useState<string>(sampleDatasets[0].id);
 
-  const [dataSources] = useState(initialDataSources);
+  const [dataSources, setDataSources] = useState<DataSource[]>(initialDataSources);
   const [teamMembers, setTeamMembers] = useState<UserMember[]>(sampleTeamMembers);
   const [alertRules, setAlertRules] = useState<AlertRule[]>(initialAlertRules);
   const [widgets, setWidgets] = useState<DashboardWidget[]>([]);
@@ -46,6 +46,10 @@ export function App() {
     setDatasets((prev) => [newDs, ...prev]);
   };
 
+  const handleAddDataSource = (newSource: DataSource) => {
+    setDataSources((prev) => [newSource, ...prev]);
+  };
+
   const handleUpdateDataset = (updatedDs: Dataset) => {
     setDatasets((prev) => prev.map((d) => (d.id === updatedDs.id ? updatedDs : d)));
   };
@@ -56,6 +60,10 @@ export function App() {
 
   const handleAddAlertRule = (rule: AlertRule) => {
     setAlertRules((prev) => [rule, ...prev]);
+  };
+
+  const handleAddMember = (newMember: UserMember) => {
+    setTeamMembers((prev) => [...prev, newMember]);
   };
 
   const handleUpdateMemberRole = (id: string, newRole: UserRole) => {
@@ -100,6 +108,7 @@ export function App() {
           {activeTab === 'datahub' && (
             <DataHubView
               dataSources={dataSources}
+              onAddDataSource={handleAddDataSource}
               datasets={datasets}
               selectedDataset={selectedDataset}
               onSelectDataset={setSelectedDatasetId}
@@ -143,6 +152,7 @@ export function App() {
           {activeTab === 'team' && (
             <TeamView
               members={teamMembers}
+              onAddMember={handleAddMember}
               onUpdateRole={handleUpdateMemberRole}
               currentUserRole={userRole}
             />

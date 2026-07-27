@@ -4,9 +4,11 @@ import {
   CheckCircle2,
   ShieldCheck,
   Zap,
+  Download,
 } from 'lucide-react';
 import type { Dataset, UserRole } from '../../types/bi';
 import { cleanDataset } from '../../utils/statEngine';
+import { exportToCsv } from '../../utils/exportUtils';
 
 interface DataPrepViewProps {
   dataset: Dataset;
@@ -41,6 +43,10 @@ export const DataPrepView: React.FC<DataPrepViewProps> = ({
     onUpdateDataset(res.cleanedDataset);
   };
 
+  const handleDownloadCleanedCsv = () => {
+    exportToCsv(`${dataset.name}_Cleaned`, dataset.rows);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -52,6 +58,14 @@ export const DataPrepView: React.FC<DataPrepViewProps> = ({
         </div>
 
         <div className="flex items-center space-x-3">
+          <button
+            onClick={handleDownloadCleanedCsv}
+            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-200 text-xs font-bold transition-all"
+          >
+            <Download className="w-4 h-4 text-blue-400" />
+            <span>Export Cleaned CSV</span>
+          </button>
+
           <div className="flex items-center space-x-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-300">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>Health Rating:</span>

@@ -4,6 +4,8 @@ import {
   Mail,
   MessageSquare,
   Webhook,
+  Zap,
+  CheckCircle2,
 } from 'lucide-react';
 import type { AlertRule, UserRole } from '../../types/bi';
 
@@ -24,6 +26,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({
   const [condition, setCondition] = useState<'greater_than' | 'less_than'>('greater_than');
   const [threshold, setThreshold] = useState<number>(3.5);
   const [channel, setChannel] = useState<'email' | 'slack' | 'webhook'>('slack');
+  const [triggeredToast, setTriggeredToast] = useState<string | null>(null);
 
   const handleCreateRule = (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,8 +45,23 @@ export const AlertsView: React.FC<AlertsViewProps> = ({
     setRuleName('');
   };
 
+  const handleTestTrigger = (rule: AlertRule) => {
+    setTriggeredToast(`Alert "${rule.name}" triggered! Payload dispatched to ${rule.channel.toUpperCase()}.`);
+    setTimeout(() => {
+      setTriggeredToast(null);
+    }, 3500);
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
+      {/* Trigger Notification Banner */}
+      {triggeredToast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 border border-emerald-500/50 rounded-2xl p-4 shadow-2xl flex items-center space-x-3 text-xs text-emerald-300 animate-bounce">
+          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+          <span>{triggeredToast}</span>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight">Scheduled Reports & Threshold Alerts</h1>
@@ -65,30 +83,38 @@ export const AlertsView: React.FC<AlertsViewProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {alertRules.map((rule) => (
-          <div key={rule.id} className="glass-panel glass-panel-hover rounded-2xl p-5 border border-slate-800 space-y-4 relative">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400">
-                  {rule.channel === 'slack' && <MessageSquare className="w-4 h-4 text-emerald-400" />}
-                  {rule.channel === 'email' && <Mail className="w-4 h-4 text-blue-400" />}
-                  {rule.channel === 'webhook' && <Webhook className="w-4 h-4 text-amber-400" />}
+          <div key={rule.id} className="glass-panel glass-panel-hover rounded-2xl p-5 border border-slate-800 space-y-4 relative flex flex-col justify-between">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400">
+                    {rule.channel === 'slack' && <MessageSquare className="w-4 h-4 text-emerald-400" />}
+                    {rule.channel === 'email' && <Mail className="w-4 h-4 text-blue-400" />}
+                    {rule.channel === 'webhook' && <Webhook className="w-4 h-4 text-amber-400" />}
+                  </div>
+                  <h4 className="text-xs font-bold text-white truncate max-w-[140px]">{rule.name}</h4>
                 </div>
-                <h4 className="text-xs font-bold text-white truncate max-w-[140px]">{rule.name}</h4>
+
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                  {rule.status}
+                </span>
               </div>
 
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                {rule.status}
-              </span>
+              <div className="bg-slate-900/80 rounded-xl p-3 border border-slate-800 text-xs space-y-1 font-mono text-slate-300">
+                <div>Metric: <span className="text-white font-bold">{rule.metric}</span></div>
+                <div>Trigger Condition: <span className="text-amber-400">{rule.condition.replace('_', ' ')} {rule.threshold}</span></div>
+              </div>
             </div>
 
-            <div className="bg-slate-900/80 rounded-xl p-3 border border-slate-800 text-xs space-y-1 font-mono text-slate-300">
-              <div>Metric: <span className="text-white font-bold">{rule.metric}</span></div>
-              <div>Trigger Condition: <span className="text-amber-400">{rule.condition.replace('_', ' ')} {rule.threshold}</span></div>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800/80">
-              <span>Channel: <strong className="capitalize text-slate-200">{rule.channel}</strong></span>
-              <span>Last Trigger: {rule.lastTriggered}</span>
+            <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+              <span className="text-slate-400">Channel: <strong className="capitalize text-slate-200">{rule.channel}</strong></span>
+              <button
+                onClick={() => handleTestTrigger(rule)}
+                className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 border border-blue-500/30 font-bold transition-all"
+              >
+                <Zap className="w-3 h-3 text-amber-400" />
+                <span>Test Trigger</span>
+              </button>
             </div>
           </div>
         ))}

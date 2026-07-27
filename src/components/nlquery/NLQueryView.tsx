@@ -22,6 +22,7 @@ import {
 } from 'recharts';
 import type { Dataset, NLQueryItem } from '../../types/bi';
 import { processNaturalLanguageQuery } from '../../utils/aiEngine';
+import { executeSqlQuery } from '../../utils/sqlExecutor';
 
 interface NLQueryViewProps {
   dataset: Dataset;
@@ -31,7 +32,10 @@ export const NLQueryView: React.FC<NLQueryViewProps> = ({ dataset }) => {
   const [queryInput, setQueryInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeQueryResult, setActiveQueryResult] = useState<NLQueryItem | null>(null);
+  const [editableSql, setEditableSql] = useState('');
   const [copiedSql, setCopiedSql] = useState(false);
+  const [sqlMessage, setSqlMessage] = useState<string | null>(null);
+  const [queryOutputRows, setQueryOutputRows] = useState<Record<string, any>[] | null>(null);
 
   const presetQueries = [
     'Show revenue breakdown by sales region',
@@ -48,17 +52,30 @@ export const NLQueryView: React.FC<NLQueryViewProps> = ({ dataset }) => {
     const result = await processNaturalLanguageQuery(text);
     setIsProcessing(false);
     setActiveQueryResult(result);
+    setEditableSql(result.sqlQuery);
+    setQueryOutputRows(null);
+    setSqlMessage(null);
+  };
+
+  const handleExecuteSql = () => {
+    if (!editableSql.trim()) return;
+    const res = executeSqlQuery(editableSql, dataset.rows);
+    setSqlMessage(res.message);
+    if (res.success) {
+      setQueryOutputRows(res.resultRows);
+    }
   };
 
   const copySqlToClipboard = () => {
-    if (activeQueryResult) {
-      navigator.clipboard.writeText(activeQueryResult.sqlQuery);
+    if (editableSql) {
+      navigator.clipboard.writeText(editableSql);
       setCopiedSql(true);
       setTimeout(() => setCopiedSql(false), 1500);
     }
   };
 
   const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
+  const displayRows = queryOutputRows || dataset.rows;
 
   return (
     <div className="space-y-6">
@@ -114,21 +131,40 @@ export const NLQueryView: React.FC<NLQueryViewProps> = ({ dataset }) => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <Code2 className="w-5 h-5 text-emerald-400" />
-                  <h3 className="text-sm font-bold text-white">Generated SQL Query</h3>
+                  <h3 className="text-sm font-bold text-white">Interactive SQL Editor</h3>
                 </div>
 
-                <button
-                  onClick={copySqlToClipboard}
-                  className="flex items-center space-x-1.5 text-xs text-slate-400 hover:text-slate-200 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg"
-                >
-                  {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedSql ? 'Copied' : 'Copy SQL'}</span>
-                </button>
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={copySqlToClipboard}
+                    className="flex items-center space-x-1.5 text-xs text-slate-400 hover:text-slate-200 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg"
+                  >
+                    {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedSql ? 'Copied' : 'Copy'}</span>
+                  </button>
+
+                  <button
+                    onClick={handleExecuteSql}
+                    className="flex items-center space-x-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1 rounded-lg shadow-sm"
+                  >
+                    <Play className="w-3 h-3 fill-current" />
+                    <span>Run SQL</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs text-blue-300 leading-relaxed overflow-x-auto">
-                <pre>{activeQueryResult.sqlQuery}</pre>
-              </div>
+              <textarea
+                value={editableSql}
+                onChange={(e) => setEditableSql(e.target.value)}
+                rows={5}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-xs text-blue-300 leading-relaxed focus:outline-none focus:border-blue-500"
+              />
+
+              {sqlMessage && (
+                <div className="text-[11px] font-mono text-emerald-400 bg-emerald-950/40 p-2 rounded-lg border border-emerald-500/30">
+                  {sqlMessage}
+                </div>
+              )}
             </div>
 
             <div className="pt-3 border-t border-slate-800/80 bg-slate-900/50 rounded-xl p-3 text-xs text-slate-300 flex items-start space-x-2">
@@ -141,7 +177,7 @@ export const NLQueryView: React.FC<NLQueryViewProps> = ({ dataset }) => {
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <BarChart3 className="w-5 h-5 text-blue-400" />
-                <h3 className="text-sm font-bold text-white">Visual Result Visualization</h3>
+                <h3 className="text-sm font-bold text-white">Visual Query Output</h3>
               </div>
               <span className="text-[10px] uppercase font-mono bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-md">
                 Chart: {activeQueryResult.chartType}
@@ -153,21 +189,21 @@ export const NLQueryView: React.FC<NLQueryViewProps> = ({ dataset }) => {
                 {activeQueryResult.chartType === 'pie' ? (
                   <PieChart>
                     <Pie
-                      data={dataset.rows.slice(0, 5)}
+                      data={displayRows.slice(0, 5)}
                       cx="50%"
                       cy="50%"
                       outerRadius={80}
                       dataKey={dataset.id === 'ds-saas' ? 'mrr' : 'revenue'}
                       nameKey={dataset.id === 'ds-saas' ? 'month' : 'region'}
                     >
-                      {dataset.rows.slice(0, 5).map((_, index) => (
+                      {displayRows.slice(0, 5).map((_, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
                     <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderRadius: '12px' }} />
                   </PieChart>
                 ) : (
-                  <AreaChart data={dataset.rows}>
+                  <AreaChart data={displayRows}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
                     <XAxis dataKey="date" stroke="#94a3b8" fontSize={10} />
                     <YAxis stroke="#94a3b8" fontSize={10} />

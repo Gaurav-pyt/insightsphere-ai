@@ -6,12 +6,17 @@ import {
   Cloud,
   ShoppingBag,
   Sparkles,
+  Plus,
+  RefreshCw,
+  CheckCircle2,
+  X,
 } from 'lucide-react';
 import Papa from 'papaparse';
-import type { Dataset, DataSource, UserRole } from '../../types/bi';
+import type { Dataset, DataSource, DataSourceType, UserRole } from '../../types/bi';
 
 interface DataHubViewProps {
   dataSources: DataSource[];
+  onAddDataSource: (ds: DataSource) => void;
   datasets: Dataset[];
   selectedDataset: Dataset;
   onSelectDataset: (id: string) => void;
@@ -21,6 +26,7 @@ interface DataHubViewProps {
 
 export const DataHubView: React.FC<DataHubViewProps> = ({
   dataSources,
+  onAddDataSource,
   datasets,
   selectedDataset,
   onSelectDataset,
@@ -28,6 +34,11 @@ export const DataHubView: React.FC<DataHubViewProps> = ({
 }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [showConnectModal, setShowConnectModal] = useState(false);
+  const [sourceName, setSourceName] = useState('');
+  const [sourceType, setSourceType] = useState<DataSourceType>('postgres');
+  const [connectionString, setConnectionString] = useState('');
+  const [isSyncing, setIsSyncing] = useState(false);
 
   const handleFileUpload = (file: File) => {
     if (!file) return;
@@ -84,6 +95,29 @@ export const DataHubView: React.FC<DataHubViewProps> = ({
     });
   };
 
+  const handleConnectNewSource = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSyncing(true);
+
+    setTimeout(() => {
+      setIsSyncing(false);
+      const newSource: DataSource = {
+        id: `ds-src-${Date.now()}`,
+        name: sourceName || `${sourceType.toUpperCase()} Production Cluster`,
+        type: sourceType,
+        iconName: 'Database',
+        status: 'connected',
+        lastSync: 'Just now',
+        rowCount: Math.floor(Math.random() * 50000) + 10000,
+        dataSize: '14.8 MB',
+      };
+      onAddDataSource(newSource);
+      setShowConnectModal(false);
+      setSourceName('');
+      setConnectionString('');
+    }, 1200);
+  };
+
   const getSourceIcon = (type: string) => {
     switch (type) {
       case 'postgres':
@@ -103,7 +137,7 @@ export const DataHubView: React.FC<DataHubViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-white tracking-tight">Data Source Integration</h1>
+          <h1 className="text-2xl font-extrabold text-white tracking-tight">Data Source Integration Hub</h1>
           <p className="text-xs text-slate-400">
             Connect databases, SaaS tools, REST APIs, or upload custom CSV files
           </p>
@@ -112,6 +146,13 @@ export const DataHubView: React.FC<DataHubViewProps> = ({
           <span className="text-xs bg-slate-900 border border-slate-700/80 px-3 py-1.5 rounded-xl text-slate-300 font-medium">
             Active Datasets: {datasets.length}
           </span>
+          <button
+            onClick={() => setShowConnectModal(true)}
+            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-600/30 transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Connect Data Source</span>
+          </button>
         </div>
       </div>
 
@@ -257,6 +298,88 @@ export const DataHubView: React.FC<DataHubViewProps> = ({
           </div>
         </div>
       </div>
+
+      {showConnectModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md glass-panel border border-slate-700/80 rounded-2xl shadow-2xl p-6 relative">
+            <button
+              onClick={() => setShowConnectModal(false)}
+              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="text-lg font-bold text-white mb-1">Connect New Data Source</h3>
+            <p className="text-xs text-slate-400 mb-4">Integrate SQL databases, CRMs, or REST API endpoints</p>
+
+            <form onSubmit={handleConnectNewSource} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Source Name</label>
+                <input
+                  type="text"
+                  value={sourceName}
+                  onChange={(e) => setSourceName(e.target.value)}
+                  placeholder="e.g. AWS Postgres Analytics DB"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Database / Service Type</label>
+                <select
+                  value={sourceType}
+                  onChange={(e) => setSourceType(e.target.value as any)}
+                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500 font-medium"
+                >
+                  <option value="postgres">PostgreSQL Database</option>
+                  <option value="mysql">MySQL Cluster</option>
+                  <option value="salesforce">Salesforce CRM</option>
+                  <option value="shopify">Shopify Storefront API</option>
+                  <option value="rest_api">Custom REST API JSON Endpoint</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Connection String / API URL</label>
+                <input
+                  type="text"
+                  value={connectionString}
+                  onChange={(e) => setConnectionString(e.target.value)}
+                  placeholder="postgresql://user:pass@db.internal:5432/analytics"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end space-x-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowConnectModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSyncing}
+                  className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-600/30 transition-all"
+                >
+                  {isSyncing ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Verifying & Syncing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Connect Source</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
