@@ -49,7 +49,7 @@ export const NLQueryView: React.FC<NLQueryViewProps> = ({ dataset }) => {
     if (!text.trim()) return;
 
     setIsProcessing(true);
-    const result = await processNaturalLanguageQuery(text);
+    const result = await processNaturalLanguageQuery(text, dataset);
     setIsProcessing(false);
     setActiveQueryResult(result);
     setEditableSql(result.sqlQuery);

@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import type { Dataset } from '../../types/bi';
 
+import { generateAiResponse } from '../../utils/aiEngine';
+
 interface AiDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -20,7 +22,7 @@ export const AiDrawer: React.FC<AiDrawerProps> = ({ isOpen, onClose, dataset }) 
   >([
     {
       sender: 'ai',
-      text: `Hello! I am your InsightSphere AI Co-Pilot. I am connected to your dataset "${dataset.name}". How can I assist with trend analysis, anomaly investigations, or strategic forecasts today?`,
+      text: `Hello! I am your InsightSphere AI Co-Pilot. I am connected to your dataset "${dataset.name}". How can I assist with trend analysis, search queries, or metrics forecasting today?`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -29,7 +31,7 @@ export const AiDrawer: React.FC<AiDrawerProps> = ({ isOpen, onClose, dataset }) 
 
   if (!isOpen) return null;
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!inputText.trim()) return;
 
     const userMsg = {
@@ -43,25 +45,17 @@ export const AiDrawer: React.FC<AiDrawerProps> = ({ isOpen, onClose, dataset }) 
     setInputText('');
     setIsTyping(true);
 
-    setTimeout(() => {
-      let replyText = `Based on current records in ${dataset.name}, total analyzed metrics show steady positive variance. Would you like me to generate a formal PDF briefing or construct a predictive scenario model for this query?`;
+    const replyText = await generateAiResponse(currentInput, dataset);
 
-      if (currentInput.toLowerCase().includes('revenue') || currentInput.toLowerCase().includes('mrr')) {
-        replyText = `Revenue performance is trending upwards at +18.4% YoY. Regional breakdown indicates North America and APAC account for 68% of gross revenue volume.`;
-      } else if (currentInput.toLowerCase().includes('churn') || currentInput.toLowerCase().includes('risk')) {
-        replyText = `Net Churn Rate is stabilized at 1.8%. July saw a minor temporary spike to 4.8% which has since normalized following server maintenance.`;
-      }
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'ai',
-          text: replyText,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
-      setIsTyping(false);
-    }, 1000);
+    setMessages((prev) => [
+      ...prev,
+      {
+        sender: 'ai',
+        text: replyText,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
+    setIsTyping(false);
   };
 
   return (
