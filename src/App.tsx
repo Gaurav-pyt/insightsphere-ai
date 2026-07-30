@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import type { TabType } from './components/layout/Sidebar';
@@ -13,7 +13,10 @@ import { AlertsView } from './components/alerts/AlertsView';
 import { TeamView } from './components/team/TeamView';
 import { ApiKeyModal } from './components/modals/ApiKeyModal';
 import { WidgetModal } from './components/modals/WidgetModal';
+import { SupabaseConfigModal } from './components/modals/SupabaseConfigModal';
 import { AiDrawer } from './components/ai/AiDrawer';
+import { LoginPage } from './components/auth/LoginPage';
+import { useAuth } from './context/AuthContext';
 
 import {
   initialDataSources,
@@ -22,8 +25,11 @@ import {
   initialAlertRules,
 } from './data/sampleDatasets';
 import type { Dataset, DashboardWidget, UserRole, UserMember, AlertRule, DataSource } from './types/bi';
+import { Sparkles } from 'lucide-react';
 
 export function App() {
+  const { user, loading } = useAuth();
+
   const [userRole, setUserRole] = useState<UserRole>('admin');
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
 
@@ -37,8 +43,16 @@ export function App() {
 
   const [dateRange, setDateRange] = useState<string>('q3_2026');
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
+  const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
   const [isWidgetModalOpen, setIsWidgetModalOpen] = useState(false);
   const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
+
+  // Synchronize user role from auth user when user changes
+  useEffect(() => {
+    if (user?.role) {
+      setUserRole(user.role);
+    }
+  }, [user]);
 
   const selectedDataset = datasets.find((d) => d.id === selectedDatasetId) || datasets[0];
 
@@ -72,6 +86,31 @@ export function App() {
     );
   };
 
+  // Loading spinner during auth check
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-100 font-sans">
+        <div className="flex flex-col items-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-cyan-400 flex items-center justify-center shadow-xl shadow-blue-500/30 animate-pulse">
+            <Sparkles className="w-8 h-8 text-white" />
+          </div>
+          <div className="flex items-center space-x-2">
+            <span className="font-extrabold text-2xl text-white">InsightSphere</span>
+            <span className="text-xs font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full uppercase">
+              AI
+            </span>
+          </div>
+          <p className="text-xs text-slate-400">Verifying Supabase Session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Render Login Page if user is not logged in
+  if (!user) {
+    return <LoginPage />;
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-500 selection:text-white">
       <Header
@@ -81,6 +120,7 @@ export function App() {
         selectedDatasetId={selectedDatasetId}
         setSelectedDatasetId={setSelectedDatasetId}
         onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
+        onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
         onToggleAiDrawer={() => setIsAiDrawerOpen(!isAiDrawerOpen)}
         dateRange={dateRange}
         setDateRange={setDateRange}
@@ -163,6 +203,11 @@ export function App() {
       <ApiKeyModal
         isOpen={isApiKeyModalOpen}
         onClose={() => setIsApiKeyModalOpen(false)}
+      />
+
+      <SupabaseConfigModal
+        isOpen={isSupabaseModalOpen}
+        onClose={() => setIsSupabaseModalOpen(false)}
       />
 
       <WidgetModal
