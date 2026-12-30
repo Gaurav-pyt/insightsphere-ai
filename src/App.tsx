@@ -1,7 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
+import { getNavItems } from './components/layout/Sidebar';
 import type { TabType } from './components/layout/Sidebar';
+import { CommandPalette } from './components/command/CommandPalette';
+import type { Command } from './components/command/CommandPalette';
+import { DataStoryView } from './components/story/DataStoryView';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { DataHubView } from './components/datahub/DataHubView';
 import { DataPrepView } from './components/dataprep/DataPrepView';
@@ -27,10 +31,10 @@ import {
   initialAlertRules,
 } from './data/sampleDatasets';
 import type { Dataset, DashboardWidget, UserRole, UserMember, AlertRule, DataSource } from './types/bi';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Database, Bot, Key, PanelLeft, LogOut, Server } from 'lucide-react';
 
 export function App() {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
 
   const [userRole, setUserRole] = useState<UserRole>('admin');
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
@@ -48,6 +52,30 @@ export function App() {
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
   const [isWidgetModalOpen, setIsWidgetModalOpen] = useState(false);
   const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
+    () => localStorage.getItem('insightsphere.sidebarCollapsed') === '1'
+  );
+
+  useEffect(() => {
+    localStorage.setItem('insightsphere.sidebarCollapsed', sidebarCollapsed ? '1' : '0');
+  }, [sidebarCollapsed]);
+
+  // Global shortcuts: Ctrl/Cmd+K opens the palette, [ toggles the sidebar
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsPaletteOpen((o) => !o);
+        return;
+      }
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === '[') setSidebarCollapsed((c) => !c);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Synchronize user role from auth user when user changes
   useEffect(() => {
@@ -57,6 +85,34 @@ export function App() {
   }, [user]);
 
   const selectedDataset = datasets.find((d) => d.id === selectedDatasetId) || datasets[0];
+
+  const commands = useMemo<Command[]>(() => {
+    const nav = getNavItems(1).map((item) => ({
+      id: `tab-${item.id}`,
+      label: item.label,
+      section: 'Go to',
+      icon: item.icon,
+      hint: item.group,
+      run: () => setActiveTab(item.id),
+    }));
+    const ds = datasets.map((d) => ({
+      id: `ds-${d.id}`,
+      label: d.name,
+      section: 'Switch dataset',
+      icon: Database,
+      hint: d.id === selectedDatasetId ? 'Current' : `${d.rows.length} rows`,
+      keywords: 'dataset data',
+      run: () => setSelectedDatasetId(d.id),
+    }));
+    const actions: Command[] = [
+      { id: 'act-ai', label: 'Ask AI co-pilot', section: 'Actions', icon: Bot, keywords: 'chat assistant', run: () => setIsAiDrawerOpen(true) },
+      { id: 'act-sidebar', label: sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar', section: 'Actions', icon: PanelLeft, hint: '[', run: () => setSidebarCollapsed((c) => !c) },
+      { id: 'act-keys', label: 'Configure AI API keys', section: 'Actions', icon: Key, run: () => setIsApiKeyModalOpen(true) },
+      { id: 'act-supabase', label: 'Supabase settings', section: 'Actions', icon: Server, run: () => setIsSupabaseModalOpen(true) },
+      { id: 'act-signout', label: 'Sign out', section: 'Actions', icon: LogOut, keywords: 'logout', run: () => signOut() },
+    ];
+    return [...nav, ...ds, ...actions];
+  }, [datasets, selectedDatasetId, sidebarCollapsed, signOut]);
 
   const handleAddDataset = (newDs: Dataset) => {
     setDatasets((prev) => [newDs, ...prev]);
@@ -114,7 +170,13 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-500 selection:text-white">
+    <div className="relative min-h-screen text-slate-100 flex flex-col font-sans selection:bg-blue-500 selection:text-white">
+      <div className="aurora-bg" aria-hidden="true">
+        <div className="aurora-blob b1" />
+        <div className="aurora-blob b2" />
+        <div className="aurora-blob b3" />
+      </div>
+
       <Header
         currentRole={userRole}
         setCurrentRole={setUserRole}
@@ -124,19 +186,23 @@ export function App() {
         onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
         onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
         onToggleAiDrawer={() => setIsAiDrawerOpen(!isAiDrawerOpen)}
+        onOpenCommandPalette={() => setIsPaletteOpen(true)}
         dateRange={dateRange}
         setDateRange={setDateRange}
       />
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="relative z-10 flex-1 flex overflow-hidden">
         <Sidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           userRole={userRole}
           anomalyCount={1}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         />
 
         <main className="flex-1 p-6 overflow-y-auto max-w-[1600px] mx-auto w-full">
+          <div key={activeTab} className="view-enter">
           {activeTab === 'dashboard' && (
             <DashboardView
               dataset={selectedDataset}
@@ -145,6 +211,10 @@ export function App() {
               onOpenAddWidget={() => setIsWidgetModalOpen(true)}
               dateRange={dateRange}
             />
+          )}
+
+          {activeTab === 'story' && (
+            <DataStoryView dataset={selectedDataset} />
           )}
 
           {activeTab === 'datahub' && (
@@ -207,6 +277,7 @@ export function App() {
               currentUserRole={userRole}
             />
           )}
+          </div>
         </main>
       </div>
 
@@ -225,6 +296,12 @@ export function App() {
         onClose={() => setIsWidgetModalOpen(false)}
         dataset={selectedDataset}
         onAddWidget={handleAddWidget}
+      />
+
+      <CommandPalette
+        isOpen={isPaletteOpen}
+        onClose={() => setIsPaletteOpen(false)}
+        commands={commands}
       />
 
       <AiDrawer

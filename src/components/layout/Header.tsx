@@ -8,7 +8,8 @@ import {
   Bot, 
   ChevronDown,
   LogOut,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Search,
 } from 'lucide-react';
 import type { UserRole, Dataset } from '../../types/bi';
 import { useAuth } from '../../context/AuthContext';
@@ -22,6 +23,7 @@ interface HeaderProps {
   onOpenApiKeyModal: () => void;
   onOpenSupabaseModal: () => void;
   onToggleAiDrawer: () => void;
+  onOpenCommandPalette: () => void;
   dateRange: string;
   setDateRange: (range: string) => void;
 }
@@ -35,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenApiKeyModal,
   onOpenSupabaseModal,
   onToggleAiDrawer,
+  onOpenCommandPalette,
   dateRange,
   setDateRange,
 }) => {
@@ -43,7 +46,7 @@ export const Header: React.FC<HeaderProps> = ({
   const { user, signOut, isConfigured } = useAuth();
 
   return (
-    <header className="sticky top-0 z-40 w-full glass-panel border-b border-slate-800 px-6 py-3 flex items-center justify-between shadow-lg">
+    <header className="sticky top-0 z-40 w-full glass-panel !bg-slate-950/70 backdrop-blur-xl border-b border-slate-800 px-6 py-3 flex items-center justify-between shadow-lg">
       {/* Brand & Dataset Selector */}
       <div className="flex items-center space-x-6">
         <div className="flex items-center space-x-3">
@@ -52,7 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <span className="font-extrabold text-xl tracking-tight text-white">InsightSphere</span>
+              <span className="font-extrabold text-xl tracking-tight shine-text">InsightSphere</span>
               <span className="px-2 py-0.5 text-xs font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-full">
                 AI Enterprise
               </span>
@@ -79,8 +82,17 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Center Date Filter */}
+      {/* Center: command palette trigger + date filter */}
       <div className="hidden lg:flex items-center space-x-3">
+        <button
+          onClick={onOpenCommandPalette}
+          className="flex items-center space-x-2 w-56 bg-slate-900/80 border border-slate-700/60 hover:border-blue-500/50 rounded-lg px-3 py-1.5 text-xs text-slate-500 transition-colors"
+          title="Search everything (Ctrl+K)"
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span className="flex-1 text-left">Search or jump to…</span>
+          <span className="kbd">Ctrl K</span>
+        </button>
         <div className="flex items-center space-x-2 bg-slate-900/80 border border-slate-700/60 rounded-lg px-3 py-1.5">
           <Calendar className="w-4 h-4 text-slate-400" />
           <select
