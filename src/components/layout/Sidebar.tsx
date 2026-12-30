@@ -10,6 +10,8 @@ import {
   Bell,
   Users,
   Shield,
+  GitCompareArrows,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type { UserRole } from '../../types/bi';
 
@@ -20,6 +22,8 @@ export type TabType =
   | 'nlquery'
   | 'forecasting'
   | 'anomalies'
+  | 'correlation'
+  | 'whatif'
   | 'reports'
   | 'alerts'
   | 'team';
@@ -44,6 +48,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'nlquery', label: 'NL Queries & SQL', icon: Terminal, badge: 'AI Powered' },
     { id: 'forecasting', label: 'ML Forecasting', icon: TrendingUp, badge: '95% Conf.' },
     { id: 'anomalies', label: 'Anomaly Radar', icon: AlertTriangle, badge: anomalyCount > 0 ? `${anomalyCount} Alert` : null },
+    { id: 'correlation', label: 'Correlation Explorer', icon: GitCompareArrows, badge: 'New' },
+    { id: 'whatif', label: 'What-If Simulator', icon: SlidersHorizontal, badge: 'New' },
     { id: 'reports', label: 'Report Generator', icon: FileSpreadsheet, badge: 'PDF' },
     { id: 'alerts', label: 'Scheduled Alerts', icon: Bell, badge: null },
     { id: 'team', label: 'Team & RBAC', icon: Users, badge: null },

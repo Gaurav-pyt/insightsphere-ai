@@ -8,6 +8,8 @@ import { DataPrepView } from './components/dataprep/DataPrepView';
 import { NLQueryView } from './components/nlquery/NLQueryView';
 import { ForecastingView } from './components/forecasting/ForecastingView';
 import { AnomaliesView } from './components/anomalies/AnomaliesView';
+import { CorrelationView } from './components/correlation/CorrelationView';
+import { WhatIfView } from './components/whatif/WhatIfView';
 import { ReportGeneratorView } from './components/reports/ReportGeneratorView';
 import { AlertsView } from './components/alerts/AlertsView';
 import { TeamView } from './components/team/TeamView';
@@ -175,6 +177,14 @@ export function App() {
 
           {activeTab === 'anomalies' && (
             <AnomaliesView dataset={selectedDataset} />
+          )}
+
+          {activeTab === 'correlation' && (
+            <CorrelationView dataset={selectedDataset} />
+          )}
+
+          {activeTab === 'whatif' && (
+            <WhatIfView dataset={selectedDataset} />
           )}
 
           {activeTab === 'reports' && (
